@@ -1,0 +1,21 @@
+FraudGuard training log
+=======================
+Dataset      : SYNTHETIC transactions generated in train.py (seed=42).
+               No real cardholder data. Legit and fraud rows are drawn
+               from two documented behavioural distributions (see
+               train.py docstring) - demo data for portfolio purposes.
+Rows         : 60000  (train 48000, test 12000, stratified 80/20)
+Fraud rate   : 2.00%  (train 2.00%, test 2.00%)
+Features     : ['amount', 'amount_ratio', 'avg_amount', 'hour', 'merchant', 'is_online', 'foreign', 'dist_km', 'txns_24h']
+Model        : RandomForestClassifier(n_estimators=150, max_depth=12,
+               min_samples_leaf=2, class_weight='balanced_subsample')
+
+Held-out test metrics (threshold 0.5)
+  Accuracy   : 0.9963
+  Precision  : 0.9336
+  Recall     : 0.8792
+  F1 score   : 0.9056
+  ROC-AUC    : 0.9941
+  Confusion  : TN=11745 FP=15 FN=29 TP=211
+
+Model file   : model/model.pkl (1.68 MB, joblib compress=3)
