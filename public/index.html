@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FraudGuard — Credit Card Fraud Detection</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; font-family:'Segoe UI', system-ui, sans-serif; }
+  body { background:#0b1120; color:#e2e8f0; min-height:100vh; padding:24px 16px 48px; }
+  .wrap { max-width:880px; margin:0 auto; }
+  header { text-align:center; margin-bottom:8px; }
+  .logo { font-size:40px; }
+  h1 { font-size:34px; letter-spacing:.5px; }
+  h1 span { color:#f43f5e; }
+  .sub { color:#94a3b8; margin-top:6px; font-size:15px; }
+  .badges { text-align:center; margin:14px 0 22px; }
+  .badge { display:inline-block; background:#1e293b; border:1px solid #334155; color:#cbd5e1;
+           padding:5px 12px; border-radius:999px; font-size:12.5px; margin:3px; }
+  .badge b { color:#fb7185; }
+  .card { background:#111c33; border:1px solid #1e293b; border-radius:16px; padding:24px;
+          box-shadow:0 10px 30px rgba(0,0,0,.35); }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  @media (max-width:640px){ .grid{ grid-template-columns:1fr; } }
+  label { display:block; font-size:13px; color:#94a3b8; margin-bottom:6px; font-weight:600;
+          text-transform:uppercase; letter-spacing:.4px; }
+  input, select { width:100%; background:#0b1120; border:1px solid #334155; color:#e2e8f0;
+          border-radius:10px; padding:11px 12px; font-size:15px; outline:none; }
+  input:focus, select:focus { border-color:#f43f5e; }
+  .toggles { display:flex; gap:12px; flex-wrap:wrap; }
+  .toggle { flex:1; min-width:180px; background:#0b1120; border:1px solid #334155; border-radius:10px;
+            padding:11px 12px; display:flex; align-items:center; gap:10px; font-size:14.5px; cursor:pointer; }
+  .toggle input { width:18px; height:18px; accent-color:#f43f5e; }
+  .presets { margin:18px 0 4px; display:flex; gap:10px; flex-wrap:wrap; }
+  .preset { background:#1e293b; color:#cbd5e1; border:1px solid #334155; padding:8px 14px;
+            border-radius:999px; cursor:pointer; font-size:13.5px; }
+  .preset:hover { border-color:#f43f5e; color:#fff; }
+  button.main { width:100%; margin-top:18px; background:linear-gradient(90deg,#e11d48,#f43f5e);
+          color:#fff; border:none; padding:14px; font-size:16.5px; font-weight:700;
+          border-radius:12px; cursor:pointer; }
+  button.main:hover { opacity:.92; }
+  #result { display:none; margin-top:22px; text-align:center; }
+  .pct { font-size:52px; font-weight:800; line-height:1; }
+  .bar { height:14px; background:#1e293b; border-radius:999px; overflow:hidden; margin:16px 0 10px; }
+  .fill { height:100%; width:0%; transition:width .8s ease; border-radius:999px; }
+  .verdict { font-size:19px; font-weight:700; }
+  .detail { color:#94a3b8; font-size:14px; margin-top:6px; }
+  footer { text-align:center; color:#64748b; font-size:13px; margin-top:26px; line-height:1.7; }
+  footer b { color:#94a3b8; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">🛡️</div>
+    <h1>Fraud<span>Guard</span></h1>
+    <p class="sub">Credit-card fraud detection powered by a Random Forest classifier.<br>
+    Describe a transaction — the model scores its fraud risk in real time.</p>
+  </header>
+
+  <div class="badges">
+    <span class="badge">Test Precision <b>0.934</b></span>
+    <span class="badge">Test Recall <b>0.879</b></span>
+    <span class="badge">Test F1 <b>0.906</b></span>
+    <span class="badge">ROC-AUC <b>0.994</b></span>
+    <span class="badge">Trained on <b>60,000</b> transactions (synthetic demo data)</span>
+  </div>
+
+  <div class="card">
+    <div class="grid">
+      <div>
+        <label>Transaction amount (USD)</label>
+        <input type="number" id="amount" value="85" min="1" step="any">
+      </div>
+      <div>
+        <label>Your typical transaction (USD)</label>
+        <input type="number" id="avg_amount" value="60" min="1" step="any">
+      </div>
+      <div>
+        <label>Hour of day (0–23)</label>
+        <input type="number" id="hour" value="14" min="0" max="23">
+      </div>
+      <div>
+        <label>Merchant category</label>
+        <select id="merchant">
+          <option>Grocery</option><option>Fuel</option><option>Restaurant</option>
+          <option>Retail Store</option><option selected>Online Shopping</option>
+          <option>Travel</option><option>Pharmacy</option><option>Entertainment</option>
+        </select>
+      </div>
+      <div>
+        <label>Distance from home (km)</label>
+        <input type="number" id="dist_km" value="3" min="0" step="any">
+      </div>
+      <div>
+        <label>Transactions in last 24 h</label>
+        <input type="number" id="txns_24h" value="3" min="0">
+      </div>
+    </div>
+    <div class="toggles" style="margin-top:16px;">
+      <label class="toggle"><input type="checkbox" id="is_online"> Online purchase</label>
+      <label class="toggle"><input type="checkbox" id="foreign"> Foreign transaction</label>
+    </div>
+
+    <div class="presets">
+      <button class="preset" onclick="preset('normal')">🟢 Normal purchase</button>
+      <button class="preset" onclick="preset('risky')">🟡 Unusual purchase</button>
+      <button class="preset" onclick="preset('fraud')">🔴 Classic fraud pattern</button>
+    </div>
+
+    <button class="main" onclick="predict()">Analyse Transaction</button>
+
+    <div id="result">
+      <div class="pct" id="pct">0%</div>
+      <div class="bar"><div class="fill" id="fill"></div></div>
+      <div class="verdict" id="verdict"></div>
+      <div class="detail" id="detail"></div>
+    </div>
+  </div>
+
+  <footer>
+    Built by <b>Ali Hassan Hashmi</b> — BSAI student, Superior University · Founder, Hashmi Digital<br>
+    RandomForestClassifier · class-imbalance handling (balanced subsampling) · scikit-learn<br>
+    Demo model trained on synthetic transactions — see README for methodology &amp; full metrics.
+  </footer>
+</div>
+
+<script>
+const PRESETS = {
+  normal: {amount:85,  avg_amount:60, hour:14, merchant:'Grocery',         dist_km:3,   txns_24h:3,  is_online:false, foreign:false},
+  risky:  {amount:640, avg_amount:60, hour:21, merchant:'Retail Store',    dist_km:45,  txns_24h:7,  is_online:true,  foreign:false},
+  fraud:  {amount:2400,avg_amount:55, hour:3,  merchant:'Online Shopping', dist_km:320, txns_24h:12, is_online:true,  foreign:true}
+};
+function preset(name){
+  const p = PRESETS[name];
+  for (const k of ['amount','avg_amount','hour','merchant','dist_km','txns_24h'])
+    document.getElementById(k).value = p[k];
+  document.getElementById('is_online').checked = p.is_online;
+  document.getElementById('foreign').checked = p.foreign;
+  predict();
+}
+async function predict(){
+  const body = {
+    amount: parseFloat(document.getElementById('amount').value),
+    avg_amount: parseFloat(document.getElementById('avg_amount').value),
+    hour: parseInt(document.getElementById('hour').value),
+    merchant: document.getElementById('merchant').value,
+    dist_km: parseFloat(document.getElementById('dist_km').value),
+    txns_24h: parseInt(document.getElementById('txns_24h').value),
+    is_online: document.getElementById('is_online').checked,
+    foreign: document.getElementById('foreign').checked
+  };
+  const r = await fetch('/api/predict', {method:'POST', headers:{'Content-Type':'application/json'},
+                                         body: JSON.stringify(body)});
+  const d = await r.json();
+  const box = document.getElementById('result');
+  box.style.display = 'block';
+  const color = d.fraud_percent >= 70 ? '#f43f5e' : d.fraud_percent >= 50 ? '#fb923c'
+              : d.fraud_percent >= 25 ? '#facc15' : '#34d399';
+  const pct = document.getElementById('pct');
+  pct.textContent = d.fraud_percent + '% fraud risk';
+  pct.style.color = color; pct.style.fontSize = '40px';
+  const fill = document.getElementById('fill');
+  fill.style.background = color; fill.style.width = '0%';
+  requestAnimationFrame(() => fill.style.width = d.fraud_percent + '%');
+  document.getElementById('verdict').textContent = d.verdict;
+  document.getElementById('detail').textContent =
+    `Risk level: ${d.risk_level} · Amount is ${d.amount_ratio}× this customer's typical spend`;
+}
+</script>
+</body>
+</html>
